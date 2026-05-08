@@ -1,0 +1,50 @@
+name: TigerStyle Gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tigerstyle-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GO_VERSION_FILE: go.mod
+  GOLANGCI_LINT_VERSION: v2.12.2
+
+jobs:
+  complexity:
+    name: function length & complexity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ env.GO_VERSION_FILE }}
+          cache: true
+      - name: golangci-lint (only TigerStyle linters)
+        uses: golangci/golangci-lint-action@v6
+        with:
+          version: ${{ env.GOLANGCI_LINT_VERSION }}
+          args: --timeout=5m --enable-only=funlen,gocyclo
+
+  assertions:
+    name: assertion density
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run assertion density gate
+        run: bash scripts/check_assertions.sh
+
+  forbidden:
+    name: forbidden patterns
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run forbidden patterns gate
+        run: bash scripts/check_forbidden.sh
